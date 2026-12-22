@@ -1,0 +1,45 @@
+name: leadbridge
+
+services:
+  db_test:
+    image: postgres:17
+
+    environment:
+      POSTGRES_USER: leadbridge
+      POSTGRES_PASSWORD: ${POSTGRES_TEST_PASSWORD:?Test password required}
+      POSTGRES_DB: leadbridge_test
+
+    ports:
+      - "127.0.0.1:5436:5432"
+
+    volumes:
+      - postgres_test_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U leadbridge -d leadbridge_test"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  db:
+    image: postgres:17
+
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Password required}
+      POSTGRES_DB: ${POSTGRES_DB}
+
+    ports:
+      - "127.0.0.1:5435:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U leadbridge -d leadbridge"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres_data:
+  postgres_test_data:

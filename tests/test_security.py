@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from security import verify_signature
+from leadbridge.security import verify_signature
 
 
 # RFC 4231, test case 1.

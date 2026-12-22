@@ -1,0 +1,2 @@
+class EventConflictError(Exception):
+    pass

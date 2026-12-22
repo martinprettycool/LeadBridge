@@ -8,6 +8,16 @@ from leadbridge.security import verify_webhook
 from pydantic import ValidationError
 from leadbridge.schemas import LeadCreatedEvent
 
+
+from fastapi import Depends
+from sqlalchemy.orm import Session, sessionmaker
+from starlette.concurrency import run_in_threadpool
+
+from leadbridge.database import get_session_factory
+from leadbridge.service import receive_event_with_session
+from leadbridge.exceptions import EventConflictError
+
+
 load_dotenv()
 app = FastAPI(title="LeadBridge")
 
@@ -22,7 +32,7 @@ def main() -> None:
 
 
 @app.post("/webhooks/leads")
-async def receive_webhook(request: Request):
+async def receive_webhook(request: Request, session_factory : sessionmaker[Session] = Depends(get_session_factory)):
     payload = await request.body()
 
     signature = request.headers.get("X-Webhook-Signature")
@@ -53,6 +63,9 @@ async def receive_webhook(request: Request):
     except ValidationError:
         raise HTTPException(422, detail="Invalid webhook payload") from None
 
-    return {"status": "verified"}
+    try:
+        return await run_in_threadpool(receive_event_with_session, event, session_factory)
+    except EventConflictError:
+        raise HTTPException(status_code=409, detail="Conflicting event payload") from None
     
     
